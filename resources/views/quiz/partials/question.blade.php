@@ -12,9 +12,7 @@
         @endforeach
 
         <button type="submit">Submit</button>
-        @if(empty($is_last) || !$is_last)
             <button type="button" onclick="skipQuestion({{ $question->id }})">Skip</button>
-        @endif
     </form>
 </div>
 
