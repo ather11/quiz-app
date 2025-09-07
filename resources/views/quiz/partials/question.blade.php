@@ -21,8 +21,15 @@
 <script>
     $('#answerForm').submit(function(e){
         e.preventDefault();
-        $.post('/answer', $(this).serialize(), function(){
+
+        let $form = $(this);
+        let $btn = $form.find('button[type=submit]');
+        $btn.prop('disabled', true).text('Submitting...');
+
+        $.post('/answer', $form.serialize(), function(){
             loadQuestion();
+        }).always(function(){
+            $btn.prop('disabled', false).text('Submit'); // re-enable for next question
         });
     });
 </script>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use App\Http\Requests\StartQuizRequest;
 use App\Models\User;
 use App\Models\Question;
 use App\Models\Answer;
@@ -18,13 +19,12 @@ class QuizController extends Controller
         ]);
     }
 
-    public function start(Request $request)
+    public function start(StartQuizRequest $request)
     {
         if (session()->has('user_id')) {
             return response()->json(['success' => true]);
         }
 
-        $request->validate(['name' => 'required|string|max:255']);
         $user = User::create(['name' => $request->name]);
         session(['user_id' => $user->id]);
 
@@ -46,13 +46,10 @@ class QuizController extends Controller
             return response()->json(['done' => true, 'redirect' => url('/')]);
         }
 
-        // Already answered
         $answered = Result::where('user_id', $userId)->pluck('question_id');
 
-        // Remaining questions
         $remaining = Question::whereNotIn('id', $answered)->get();
 
-        // If no more questions → redirect to results
         if ($remaining->isEmpty()) {
             return response()->json([
                 'done' => true,
@@ -60,15 +57,12 @@ class QuizController extends Controller
             ]);
         }
 
-        // Pick one random question
         $question = $remaining->random();
 
-        // ✅ Check if this is the last question
         $isLast = $remaining->count() === 1;
 
         $answers = $question->answers()->get();
 
-        // Pass $isLast to the view
         $html = view('quiz.partials.question', [
             'question' => $question,
             'answers'  => $answers,
@@ -85,6 +79,14 @@ class QuizController extends Controller
         if (!$userId) {
             return response()->json(['success' => false, 'message' => 'No user']);
         }
+        $alreadyAnswered = Result::where('user_id', $userId)
+            ->where('question_id', $request->question_id)
+            ->exists();
+
+        if ($alreadyAnswered) {
+            return response()->json(['success' => true, 'skipped' => true]);
+        }
+
         Result::create([
             'user_id'    => $userId,
             'question_id'=> $request->question_id,
